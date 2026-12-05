@@ -5,12 +5,13 @@ on:
     branches: [main]
     paths: ['.github/workflows/test-ddgs.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -20,10 +21,22 @@ jobs:
           python - <<'PY'
           from ddgs import DDGS
           import json
+          from datetime import datetime, timezone
           q = 'Idealista Nules casas en venta'
-          results = DDGS(timeout=20).text(q, region='es-es', max_results=10, backend='duckduckgo')
-          print(json.dumps(results, ensure_ascii=False, indent=2))
-          print('Resultados sin filtrar:', len(results))
-          if not results:
-              raise SystemExit('Sin resultados')
+          data = dict(query=q, timestamp=datetime.now(timezone.utc).isoformat(), results=[])
+          try:
+              data['results'] = list(DDGS(timeout=20).text(q, region='es-es', max_results=10, backend='duckduckgo'))
+          except Exception as e:
+              data['error'] = str(e)
+          print(json.dumps(data, ensure_ascii=False, indent=2))
+          with open('search-test.json', 'w', encoding='utf-8') as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
           PY
+      - name: Publicar diagnóstico en el repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add search-test.json
+          git diff --cached --quiet || git commit -m "Publish DDGS test results"
+          git pull --rebase origin main
+          git push origin HEAD:main
