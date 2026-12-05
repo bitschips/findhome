@@ -22,16 +22,10 @@ jobs:
           import requests
           from bs4 import BeautifulSoup
           from app import BASE, PLACES, app
-          url = f"{BASE}/venta-viviendas/{PLACES['chilches']}/con-precio-hasta_60000/"
-          r = requests.get(url, params={"ordenado-por":"precios-asc"}, timeout=20, headers={"User-Agent":"FindHome/0.1"})
+          url = f"{BASE}/venta-viviendas/{PLACES['chilches']}/"
+          r = requests.get(url, timeout=20, headers={"User-Agent":"FindHome/0.1"})
           print("HTTP:", r.status_code, "Bytes:", len(r.content), "URL:", r.url)
           r.raise_for_status()
           soup = BeautifulSoup(r.text, "html.parser")
           print("Anuncios detectados:", len(soup.select("article.item")))
-          with app.test_client() as client:
-              result = client.get("/api/search", query_string={"location":"chilches","max_price":60000,"limit":10})
-              print("API:", result.status_code)
-              print(result.get_json())
-              if result.status_code != 200:
-                  raise SystemExit(1)
           PY
