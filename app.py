@@ -7,7 +7,7 @@ from urllib.parse import urljoin
 
 app = Flask(__name__)
 BASE = "https://www.idealista.com"
-PLACES = {"chilches":"chilches-xilxes-castellon","moncófar":"moncofa-castellon","la llosa":"la-llosa-castellon","canet de berenguer":"canet-den-berenguer-valencia","nules":"nules-castellon","burjasot":"burjassot-valencia"}
+PLACES = {"chilches":"chilches-castellon","moncófar":"moncofa-castellon","la llosa":"la-llosa-castellon","canet de berenguer":"canet-den-berenguer-valencia","nules":"nules-castellon","burjasot":"burjassot-valencia"}
 
 def number(value):
     m = re.search(r'[\d.]+', value)
