@@ -1,0 +1,42 @@
+name: Prueba búsqueda DDGS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/test-ddgs.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ddgs
+      - name: Buscar anuncios indexados sin clave
+        run: |
+          python - <<'PY'
+          from ddgs import DDGS
+          from urllib.parse import urlparse
+          import json, re
+          q = 'site:idealista.com/inmueble/ "Nules" venta vivienda'
+          results = DDGS(timeout=15).text(q, region='es-es', max_results=20, backend='duckduckgo')
+          rows = []
+          seen = set()
+          for item in results:
+              url = item.get('href', '')
+              p = urlparse(url)
+              if p.hostname not in ('idealista.com', 'www.idealista.com') or not re.fullmatch(r'/inmueble/\d+/?', p.path):
+                  continue
+              link = 'https://www.idealista.com' + p.path.rstrip('/') + '/'
+              if link in seen:
+                  continue
+              seen.add(link)
+              rows.append(dict(url=link, title=item.get('title'), snippet=item.get('body')))
+          print(json.dumps(rows[:10], ensure_ascii=False, indent=2))
+          print('Anuncios individuales:', len(rows))
+          if not rows:
+              raise SystemExit('No se encontraron anuncios individuales')
+          PY
